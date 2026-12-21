@@ -1,0 +1,28 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+config/database.local.php
+config/secrets.php
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Local databases and database exports
+*.sqlite
+*.sqlite3
+*.db
+*.sql.bak
+
+# Logs and temporary files
+/logs/
+/storage/logs/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# IDE / OS
+.vscode/
+.idea/
