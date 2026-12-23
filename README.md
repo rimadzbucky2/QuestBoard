@@ -1,56 +1,153 @@
-# QuestBoard
+# QuestBoard — Node.js Backend Upgrade
 
-QuestBoard is a productivity web app with lightweight RPG progression. Users create quests, complete them, and earn experience points (XP) and coins.
+QuestBoard is a web-based productivity application with RPG-style progression. This upgrade continues the existing Node.js + Express + MySQL backend and preserves the original `users` and `quests` data model.
 
-## Current stage
+## Stack
 
-**Phase 2 — UI refinement complete (frontend prototype).**
+- Frontend: HTML, CSS, vanilla JavaScript
+- Backend: Node.js 18+ and Express 5
+- Database: MySQL
+- Driver: mysql2
+- Password hashing: Node.js `crypto.scrypt`
+- Authentication: opaque random session cookie, stored as a SHA-256 hash in MySQL
+- CSRF protection: per-session token for state-changing requests
 
-Current stack:
-- HTML
-- CSS
-- Vanilla JavaScript
+No new npm dependency was added. `node_modules` is intentionally excluded; install dependencies with `npm ci`.
 
-Current features:
-- Landing, login, and registration screens
-- Responsive navy-blue dashboard
-- Collapsible sidebar and dashboard navigation
-- Quest creation and completion
-- XP, level, and coin rewards
-- Progress bar and completion feedback
+## Project structure
 
-## Important limitations
+```text
+QuestBoard/
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
+├── backend/
+│   ├── server.js
+│   ├── db.js
+│   ├── package.json
+│   ├── package-lock.json
+│   └── scripts/
+│       └── set-legacy-password.js
+├── database/
+│   ├── schema.sql
+│   └── migrations/
+│       └── 001_add_password_and_sessions.sql
+├── .gitignore
+└── README.md
+```
 
-This is currently a frontend prototype, not a production authentication system.
+## Existing database upgrade (preserve existing data)
 
-- Login and registration do not securely authenticate users yet.
-- Quest and progression data are held in JavaScript memory and reset when the page is reloaded or the user logs in again.
-- No PHP API or MySQL database has been connected yet.
+If the existing `questboard` database was created from the original `questboard.sql`:
 
-Do not use real passwords or sensitive personal data in this prototype.
+1. Start MySQL in XAMPP.
+2. Open phpMyAdmin and select the `questboard` database.
+3. Open the **Import** tab and run `database/migrations/001_add_password_and_sessions.sql`.
+4. Run the migration only once. It adds `users.password_hash` and creates the `sessions` table. Existing users, quests, XP, levels, and coins remain in place.
 
-## Run locally
+For a brand-new installation, import `database/schema.sql` instead. Do not import the full schema over an existing installation as a substitute for the migration.
 
-You can open `index.html` directly in a browser, or use the VS Code Live Server extension.
+### Existing username-only accounts
 
-When PHP integration begins, the project will be served through PHP's local development server or a local stack such as XAMPP.
+The old prototype stored usernames without passwords. These rows are retained, but they cannot use secure password login until a password is set.
 
-## Planned Phase 3 — Backend and persistence
+From the `backend` folder, run:
 
-Planned implementation:
-1. PHP backend and MySQL connection
-2. User registration with securely hashed passwords
-3. Server-side login and session handling
-4. User-owned quest records
-5. Persistent XP, levels, and coins
-6. Authorization checks so users can only access their own data
+```bash
+node scripts/set-legacy-password.js your_existing_username
+```
 
-## Repository workflow
+Enter a new password when prompted. The script updates only that legacy user's `password_hash`; their existing quest and progression data remain unchanged.
 
-Use GitHub Desktop to review changes, commit a milestone, and push it to GitHub.
+New accounts can register normally through the application.
 
-Suggested commit message for this baseline:
+## Configure MySQL
 
-`chore: save Phase 2 UI refinement`
+The backend reads these environment variables:
 
-Never commit database passwords, API keys, real user credentials, or local environment files.
+| Variable | Default | Description |
+|---|---|---|
+| `DB_HOST` | `127.0.0.1` | MySQL host |
+| `DB_PORT` | `3306` | MySQL port |
+| `DB_USER` | `root` | MySQL user |
+| `DB_PASSWORD` | empty | MySQL password |
+| `DB_NAME` | `questboard` | Database name |
+| `PORT` | `3000` | Node server port |
+| `NODE_ENV` | development | Set to `production` to enable Secure cookies |
+
+The defaults match a common local XAMPP setup. Change them if your MySQL credentials differ.
+
+## Install and run
+
+1. Start **MySQL** in XAMPP. Apache is not required because Express serves the frontend.
+2. Open a terminal in the `backend` folder.
+3. Install the exact dependencies from the lockfile:
+
+```bash
+npm ci
+```
+
+4. Start the application:
+
+```bash
+npm start
+```
+
+5. Open:
+
+```text
+http://localhost:3000
+```
+
+Do not open `frontend/index.html` directly or use a separate Live Server port. The frontend and API should share the same Express origin so the HttpOnly session cookie works correctly.
+
+## API endpoints
+
+| Method | Endpoint | Authentication | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register` | No | Create account and start session |
+| POST | `/api/auth/login` | No | Authenticate and start session |
+| GET | `/api/auth/me` | Optional | Restore current session |
+| POST | `/api/auth/logout` | Yes + CSRF | Revoke current session |
+| GET | `/api/quests?completed=0` | Yes | List active quests |
+| GET | `/api/quests?completed=1` | Yes | List completed quests |
+| GET | `/api/quests?completed=all` | Yes | List all owned quests |
+| POST | `/api/quests` | Yes + CSRF | Create a quest |
+| PATCH | `/api/quests/:id/complete` | Yes + CSRF | Complete quest and award rewards |
+| DELETE | `/api/quests/:id` | Yes + CSRF | Delete an active quest |
+
+Quest operations use the authenticated session's user ID. The client cannot choose another user's ID.
+
+Quest completion locks the quest and user rows in a database transaction, checks that the quest is not already completed, updates rewards, and marks the quest completed atomically.
+
+The current progression rule is preserved from the existing UI: when XP reaches `current level × 100`, the level increases by one and XP resets to zero.
+
+## Security notes and current limits
+
+- Passwords are hashed using Node.js scrypt with a unique random salt.
+- Session tokens are random, stored only as hashes in the database, and sent through an HttpOnly, SameSite=Lax cookie.
+- State-changing authenticated API requests require a session-specific CSRF token.
+- SQL queries use parameter placeholders.
+- Quest ownership is enforced on the server.
+- Sessions expire after seven days.
+- This is a local academic project baseline, not a complete production deployment. Add HTTPS, rate limiting, operational logging, backups, and a production secrets manager before public deployment.
+- The existing `cors` package is retained in package metadata for compatibility, but cross-origin access is not enabled; serve the frontend through this Express application.
+
+## Verification checklist
+
+Test locally with XAMPP:
+
+1. `/api/health` reports `database: connected`.
+2. Register a new account.
+3. Refresh the page; the session and dashboard should restore.
+4. Add a quest; confirm it appears in the `quests` table.
+5. Complete the quest; confirm XP/coins and `completed=1` update.
+6. Refresh; confirm progression and active quests persist.
+7. Log out and sign in again.
+8. Create a second account; verify it cannot see or complete the first user's quests.
+9. Try completing the same quest twice; the second attempt must be rejected.
+
+## GitHub
+
+Commit source code, SQL migrations, and documentation. Do not commit `node_modules`, database exports containing personal data, or real credentials.

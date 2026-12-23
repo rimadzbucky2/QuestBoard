@@ -1,0 +1,19 @@
+{
+  "name": "questboard-backend",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Node.js and MySQL API for QuestBoard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check db.js && node --check scripts/set-legacy-password.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "mysql2": "^3.22.5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
