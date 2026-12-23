@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1426">
+  <title>QuestBoard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- LANDING -->
+  <section id="landing" class="page active" aria-labelledby="landing-title">
+    <div class="landing-content">
+      <span class="eyebrow">PERSONAL PRODUCTIVITY SYSTEM</span>
+      <h1 id="landing-title" class="hero-title">QuestBoard<span>.</span></h1>
+      <p class="subtitle">Make progress. Build momentum. Level up.</p>
+      <button class="btn btn-primary" type="button" onclick="go('login')">Start journey <span aria-hidden="true">→</span></button>
+    </div>
+    <p class="landing-note">YOUR WORK, YOUR PROGRESSION.</p>
+  </section>
+
+  <!-- LOGIN -->
+  <section id="login" class="page auth-page" aria-labelledby="login-title">
+    <div class="auth-card">
+      <a class="wordmark" href="#" onclick="go('landing'); return false;">QB<span>.</span></a>
+      <p class="eyebrow">WELCOME BACK</p>
+      <h2 id="login-title">Sign in</h2>
+      <p class="auth-description">Pick up where you left off.</p>
+
+      <label for="loginUser">Username</label>
+      <input id="loginUser" name="username" autocomplete="username" maxlength="50" placeholder="Enter your username">
+      <label for="loginPass">Password</label>
+      <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Enter your password">
+
+      <button class="btn btn-primary auth-submit" type="button" onclick="login()">Sign in <span aria-hidden="true">→</span></button>
+      <p id="loginFeedback" class="auth-feedback" role="alert" aria-live="polite"></p>
+      <p class="auth-switch">New to QuestBoard? <button class="text-button" type="button" onclick="go('register')">Create an account</button></p>
+    </div>
+  </section>
+
+  <!-- REGISTER -->
+  <section id="register" class="page auth-page" aria-labelledby="register-title">
+    <div class="auth-card">
+      <a class="wordmark" href="#" onclick="go('landing'); return false;">QB<span>.</span></a>
+      <p class="eyebrow">GET STARTED</p>
+      <h2 id="register-title">Create your account</h2>
+      <p class="auth-description">A little progress adds up.</p>
+
+      <label for="regUser">Username</label>
+      <input id="regUser" name="username" autocomplete="username" maxlength="50" placeholder="Choose a username">
+      <label for="regPass">Password</label>
+      <input id="regPass" name="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Create a password">
+
+      <button class="btn btn-primary auth-submit" type="button" onclick="register()">Create account <span aria-hidden="true">→</span></button>
+      <p id="registerFeedback" class="auth-feedback" role="alert" aria-live="polite"></p>
+      <p class="auth-switch">Already have an account? <button class="text-button" type="button" onclick="go('login')">Sign in</button></p>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="page dashboard-page">
+    <div class="layout">
+      <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+        <div class="sidebar-top">
+          <a class="logo" href="#" onclick="go('dashboard'); return false;" aria-label="QuestBoard home">Q<span>.</span></a>
+          <button class="toggle" type="button" onclick="toggleSidebar()" aria-label="Toggle sidebar" title="Toggle sidebar">
+            <span aria-hidden="true">☰</span>
+          </button>
+        </div>
+
+        <nav class="nav" aria-label="Workspace">
+          <span class="nav-caption">WORKSPACE</span>
+          <button class="nav-item active" type="button" onclick="scrollDashboardTop()" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Overview</span>
+          </button>
+          <button class="nav-item" type="button" onclick="scrollToQuests()">
+            <span class="nav-icon" aria-hidden="true">✓</span><span class="nav-label">My quests</span>
+            <span id="sidebarQuestCount" class="nav-count">0</span>
+          </button>
+          <span class="nav-caption nav-caption-bottom">ACCOUNT</span>
+          <button class="nav-item" type="button" onclick="logout()">
+            <span class="nav-icon" aria-hidden="true">↪</span><span class="nav-label">Logout</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer"><span class="status-dot"></span><span class="nav-label">Your journey, in progress</span></div>
+      </aside>
+
+      <main class="main">
+        <header class="page-header dashboard-reveal">
+          <div>
+            <p class="eyebrow">YOUR WORKSPACE</p>
+            <h1 id="userTitle">Dashboard</h1>
+            <p class="page-intro">A clear view of what you're working towards.</p>
+          </div>
+          <button class="btn btn-secondary header-action" type="button" onclick="focusQuestComposer()">
+            <span aria-hidden="true">＋</span> Add a quest
+          </button>
+        </header>
+
+        <section class="progress-overview dashboard-reveal" aria-label="Player progress">
+          <div class="progress-heading">
+            <div>
+              <p class="section-kicker">PLAYER PROGRESSION</p>
+              <h2>Your journey so far</h2>
+            </div>
+            <span class="level-tag">LEVEL <strong id="level">1</strong></span>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-label">Current level</span>
+              <p id="level-display" class="stat-value">1</p>
+              <span class="stat-footnote">Keep building momentum</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Experience points</span>
+              <p class="stat-value"><span id="xp">0</span><span class="stat-unit"> XP</span></p>
+              <span class="stat-footnote">Earn XP by completing quests</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Available coins</span>
+              <p class="stat-value"><span id="coins">0</span></p>
+              <span class="stat-footnote">Your effort has value</span>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-meta"><span>LEVEL PROGRESS</span><span id="xpProgressLabel">0 / 100 XP</span></div>
+            <div class="xp-bar" role="progressbar" aria-label="Experience progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="xpFill" class="xp-fill"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="my-quests" class="quest-section dashboard-reveal" aria-labelledby="quest-section-title">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">FOCUS ON WHAT MATTERS</p>
+              <h2 id="quest-section-title">Your quests</h2>
+              <p class="section-description">Turn your next objective into a small, completable action.</p>
+            </div>
+            <span class="section-note">ONE TASK AT A TIME</span>
+          </div>
+
+          <div class="quest-input" id="questComposer">
+            <label for="questInput">WHAT'S YOUR NEXT MOVE?</label>
+            <div class="input-row">
+              <input id="questInput" placeholder="e.g. Finish the first draft of my portfolio" autocomplete="off" maxlength="120">
+              <button class="btn btn-primary" type="button" onclick="addQuest()">Add quest <span aria-hidden="true">＋</span></button>
+            </div>
+            <div class="composer-footer">
+              <p class="input-hint">Complete a quest to earn <strong>50 XP</strong> and <strong>10 coins</strong>.</p>
+              <p id="questFeedback" class="quest-feedback" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="quest-list-heading" id="active-quests-heading">
+            <div><h3>Active quests</h3><span id="activeQuestCount" class="active-count">0 active</span></div>
+            <span class="list-hint">SELECT COMPLETE WHEN YOU'RE DONE</span>
+          </div>
+          <div id="questList" class="quest-list" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
